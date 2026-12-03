@@ -117,6 +117,22 @@ public final class RoshdgramAuthClient {
         return token == null || token.isEmpty() ? null : token;
     }
 
+    /** Returns the authenticated Supabase user id from the encrypted session. */
+    public static String getUserId(Context context) {
+        JSONObject session = readSession(context.getApplicationContext());
+        if (session == null) return null;
+        JSONObject user = session.optJSONObject("user");
+        return user == null ? null : user.optString("id", null);
+    }
+
+    /** Returns the authenticated email address from the encrypted session. */
+    public static String getEmail(Context context) {
+        JSONObject session = readSession(context.getApplicationContext());
+        if (session == null) return null;
+        JSONObject user = session.optJSONObject("user");
+        return user == null ? null : user.optString("email", null);
+    }
+
     /** Refreshes an expired session using the refresh token. */
     public static void refreshSession(Context context, Callback callback) {
         Context app = context.getApplicationContext();
