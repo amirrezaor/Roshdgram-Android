@@ -28,8 +28,20 @@ jobs:
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
-    - name: Build with Gradle
-      run: ./gradlew :TMessagesProj_App:assembleAfatDebug --stacktrace
+    - name: Build with Gradle (retry transient Maven rate limits)
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          echo "Gradle build attempt ${attempt}/3"
+          ./gradlew :TMessagesProj_App:assembleAfatDebug --stacktrace --no-daemon --max-workers=2 && exit 0
+          status=$?
+          if [ "$attempt" -eq 3 ]; then
+            exit "$status"
+          fi
+          delay=$((attempt * 45))
+          echo "Build failed; waiting ${delay}s before retrying dependency downloads."
+          sleep "$delay"
+        done
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
