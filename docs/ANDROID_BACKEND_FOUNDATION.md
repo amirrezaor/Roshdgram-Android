@@ -32,3 +32,11 @@ This is backend plumbing, not a finished migration. The existing Telegram login 
 The Cloudflare account already contains a Worker named `roshdgram-api`. Its current script exposes a health route and proxies `/rest/v1/*` requests to the configured Supabase project. Its control-plane settings show a Supabase URL binding and a publishable-key secret binding. The public worker endpoint could not be verified from this execution environment, so treat external reachability as unconfirmed.
 
 R2 provisioning was attempted for a private media bucket named `roshdgram-media`, but Cloudflare returned error 10042 because R2 has not yet been enabled for the account. No bucket was created. Enable R2 in the Cloudflare dashboard before retrying; keep public object access disabled and serve media through authenticated/signed flows.
+
+## Supabase session and database security
+
+The Android backend package includes AES-GCM encrypted session persistence using an Android Keystore key, refresh-token renewal, a valid-access-token helper, and local-first sign-out. Signup responses without tokens (for example, when email confirmation is required) are not treated as an authenticated session.
+
+The existing Supabase `on_auth_user_created` trigger already creates the matching profile row. The Android app must not assign profile roles or create privileged profiles itself.
+
+A database migration also restricted execution of exposed SECURITY DEFINER functions: the `handle_new_user()` trigger function is no longer callable through the public API roles, and the RLS helper functions are executable by authenticated/service roles rather than anonymous clients.
