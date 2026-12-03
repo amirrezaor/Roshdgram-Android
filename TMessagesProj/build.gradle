@@ -158,7 +158,7 @@ android {
         // Roshdgram backend configuration. Only the Supabase anon key belongs in the APK;
         // never put service-role keys or Cloudflare secrets in Android resources/build config.
         buildConfigField "String", "SUPABASE_URL", groovy.json.JsonOutput.toJson(getProps("SUPABASE_URL") ?: "https://oebghdluwthxfbrjfqgh.supabase.co")
-        buildConfigField "String", "SUPABASE_ANON_KEY", groovy.json.JsonOutput.toJson(getProps("SUPABASE_ANON_KEY") ?: "")
+        buildConfigField "String", "SUPABASE_ANON_KEY", groovy.json.JsonOutput.toJson(getProps("SUPABASE_ANON_KEY") ?: "sb_publishable_3AulgYtuHHhTcNfys5XM7Q_OUYekM3O")
         buildConfigField "String", "ROSHDGRAM_WORKER_URL", groovy.json.JsonOutput.toJson(getProps("ROSHDGRAM_WORKER_URL") ?: "")
 
 
