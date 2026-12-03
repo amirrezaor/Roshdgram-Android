@@ -29,7 +29,7 @@ export default {
       return json({ error: "Backend configuration is incomplete." }, 503);
     }
 
-    const allowedPrefixes = ["/auth/v1/", "/rest/v1/", "/storage/v1/", "/realtime/v1/"];
+    const allowedPrefixes = ["/auth/v1/", "/rest/v1/", "/storage/v1/"];
     if (!allowedPrefixes.some((prefix) => url.pathname.startsWith(prefix))) {
       return json({ error: "Not found." }, 404);
     }
