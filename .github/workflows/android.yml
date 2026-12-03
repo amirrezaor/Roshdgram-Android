@@ -25,4 +25,11 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: Build with Gradle
-      run: ./gradlew build
+      run: ./gradlew :TMessagesProj_App:assembleAfatDebug --stacktrace
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: roshdgram-debug-apk
+        path: TMessagesProj_App/build/outputs/apk/**/*.apk
+        if-no-files-found: error
