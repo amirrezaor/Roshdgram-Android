@@ -104,9 +104,28 @@ public final class RoshdgramApiClient {
     }
 
     private static void execute(Context context, String path, String method, JSONObject body, Callback callback) {
+        execute(context, path, method, body, callback, true);
+    }
+
+    private static void execute(Context context, String path, String method, JSONObject body,
+                                Callback callback, boolean allowRefresh) {
         String token = RoshdgramAuthClient.getAccessToken(context);
         if (token == null) {
-            fail(callback, "نشست منقضی شده است؛ دوباره وارد شو.");
+            if (!allowRefresh) {
+                fail(callback, "نشست منقضی شده است؛ دوباره وارد شو.");
+                return;
+            }
+            RoshdgramAuthClient.refreshSession(context, new RoshdgramAuthClient.Callback() {
+                @Override
+                public void onSuccess(JSONObject data) {
+                    execute(context, path, method, body, callback, false);
+                }
+
+                @Override
+                public void onError(String message) {
+                    fail(callback, message);
+                }
+            });
             return;
         }
         EXECUTOR.execute(() -> {

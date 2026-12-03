@@ -241,12 +241,17 @@ public final class RoshdgramAuthClient {
 
     private static void saveSession(Context context, JSONObject session) throws Exception {
         ensureKey();
+        JSONObject normalized = new JSONObject(session.toString());
+        if (!normalized.has("expires_at")) {
+            normalized.put("expires_at", System.currentTimeMillis() / 1000L
+                    + Math.max(60L, normalized.optLong("expires_in", 3600L)));
+        }
         byte[] iv;
         byte[] encrypted;
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, getKey());
         iv = cipher.getIV();
-        encrypted = cipher.doFinal(session.toString().getBytes(StandardCharsets.UTF_8));
+        encrypted = cipher.doFinal(normalized.toString().getBytes(StandardCharsets.UTF_8));
         byte[] packed = new byte[iv.length + encrypted.length];
         System.arraycopy(iv, 0, packed, 0, iv.length);
         System.arraycopy(encrypted, 0, packed, iv.length, encrypted.length);
