@@ -10,6 +10,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
     - uses: actions/checkout@v4
       with:
@@ -22,12 +25,16 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
-    - name: Set up Android SDK
-      uses: android-actions/setup-android@v3
-
-    - name: Install Android build tools
+    - name: Prepare Android SDK
       run: |
-        sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+        SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+        if [ -z "$SDKMANAGER" ]; then
+          echo "sdkmanager was not found in the preinstalled Android SDK"
+          exit 1
+        fi
+        echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+        yes | "$SDKMANAGER" --licenses
+        "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
