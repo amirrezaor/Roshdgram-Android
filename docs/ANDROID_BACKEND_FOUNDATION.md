@@ -26,3 +26,9 @@ Only the Supabase anon/publishable key may be shipped in the Android app. It is 
 ## Current limitations
 
 This is backend plumbing, not a finished migration. The existing Telegram login screen and Telegram message controllers are not yet wired to this client. Auth session persistence/refresh, profile creation, RLS verification, messaging APIs, realtime subscriptions, media uploads, push notifications, and end-to-end build/device tests remain to be implemented before Telegram transport can be safely retired.
+
+## Cloudflare state
+
+The Cloudflare account already contains a Worker named `roshdgram-api`. Its current script exposes a health route and proxies `/rest/v1/*` requests to the configured Supabase project. Its control-plane settings show a Supabase URL binding and a publishable-key secret binding. The public worker endpoint could not be verified from this execution environment, so treat external reachability as unconfirmed.
+
+R2 provisioning was attempted for a private media bucket named `roshdgram-media`, but Cloudflare returned error 10042 because R2 has not yet been enabled for the account. No bucket was created. Enable R2 in the Cloudflare dashboard before retrying; keep public object access disabled and serve media through authenticated/signed flows.
