@@ -67,10 +67,10 @@ public final class RoshdgramApiClient {
             fail(callback, "شناسه حساب گفت‌وگو معتبر نیست.");
             return;
         }
-        String filter = "or=(and(sender_id.eq." + userId + ",recipient_id.eq." + otherUserId
+        String filter = "(and(sender_id.eq." + userId + ",recipient_id.eq." + otherUserId
                 + "),and(sender_id.eq." + otherUserId + ",recipient_id.eq." + userId + "))";
         get(context, "/rest/v1/messages?select=id,sender_id,recipient_id,content,message_type,created_at"
-                + "&" + encode(filter) + "&order=created_at.asc&limit=200", callback);
+                + "&or=" + encode(filter) + "&order=created_at.asc&limit=200", callback);
     }
 
     public static void sendDirectMessage(Context context, String recipientId, String message, Callback callback) {
