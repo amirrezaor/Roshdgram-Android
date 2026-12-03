@@ -40,3 +40,9 @@ The Android backend package includes AES-GCM encrypted session persistence using
 The existing Supabase `on_auth_user_created` trigger already creates the matching profile row. The Android app must not assign profile roles or create privileged profiles itself.
 
 A database migration also restricted execution of exposed SECURITY DEFINER functions: the `handle_new_user()` trigger function is no longer callable through the public API roles, and the RLS helper functions are executable by authenticated/service roles rather than anonymous clients.
+
+## One-to-one text message REST slice
+
+`SupabaseMessageClient` now supports sending a direct text message and loading a direct conversation through PostgREST. It obtains a valid access token from the auth client, resolves the sender identity from the authenticated Supabase user endpoint, and relies on the existing RLS rules to enforce that `sender_id` matches `auth.uid()`. Conversation reads are limited to direct-message rows and capped at 200 per request.
+
+This is REST-based request/response messaging only. Realtime subscriptions, delivery/read state, pagination cursors, attachments, and app UI wiring are not implemented yet.
