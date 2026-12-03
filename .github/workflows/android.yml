@@ -2,9 +2,9 @@ name: Roshdgram Android CI
 
 on:
   push:
-    branches: ["master", "roshdgram/1.1-secure-auth"]
+    branches: ["master", "roshdgram/1.1-secure-auth", "roshdgram/2.0-code-auth"]
   pull_request:
-    branches: ["master"]
+    branches: ["master", "roshdgram/2.0-code-auth"]
 
 jobs:
   build-arm64:
