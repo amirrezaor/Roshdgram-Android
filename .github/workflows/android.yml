@@ -1,6 +1,7 @@
 name: Android CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "master", "migration/supabase-cloudflare-foundation" ]
   pull_request:
