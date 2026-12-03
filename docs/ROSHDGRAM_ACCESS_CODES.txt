@@ -1,0 +1,26 @@
+ROSHDGRAM ACCESS-CODE LOGIN - DESIGN NOTES
+Version: 1.2
+
+LOGIN MODEL
+- No phone number.
+- No email address.
+- User enters a long, unique access code.
+- Server validates the code and creates an authenticated session.
+- The client must never decide a user's role based only on a local flag.
+
+OWNER IDENTITY
+- Reserved username: amirreza
+- Owner role is assigned only by server-side validation of a dedicated owner credential.
+- The owner credential must not be embedded in the APK, Android resources, source code, GitHub Actions logs, or this public repository.
+
+CODE STORAGE AND VALIDATION
+- Store only a cryptographic hash of each access code on the server.
+- Generate codes using a cryptographically secure random generator.
+- Use one-time or revocable codes, rate limits, and audit events.
+- Use a separate owner-code record and never grant owner permissions from a normal user code.
+- Never put a real secret in this documentation file.
+
+IMPLEMENTATION STATUS
+- This file documents the requested design only.
+- It does not mean access-code login is implemented or ready.
+- The current Telegram LoginActivity flow must be replaced and wired to a server-side code-validation endpoint before a usable APK can be delivered.
