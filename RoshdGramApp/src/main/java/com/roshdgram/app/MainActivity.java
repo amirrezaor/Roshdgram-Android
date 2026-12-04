@@ -192,6 +192,10 @@ public class MainActivity extends Activity {
         if(payload!=null){ c.setDoOutput(true); try(OutputStream o=c.getOutputStream()){o.write(payload.getBytes(StandardCharsets.UTF_8));}}
         int status=c.getResponseCode(); InputStream in=status>=200&&status<300?c.getInputStream():c.getErrorStream();
         String text=read(in); c.disconnect();
+        if(status==401 && useToken && !path.contains("/auth/v1/token")) {
+            refreshSession();
+            return request(path,method,payload,accessToken,true);
+        }
         if(status<200||status>=300) throw new Exception(parseError(text,status));
         return text.isEmpty()?new JSONObject():new JSONObject(text);
     }
@@ -199,7 +203,17 @@ public class MainActivity extends Activity {
         URL url=new URL(BASE+path); HttpURLConnection c=(HttpURLConnection)url.openConnection(); c.setRequestMethod("GET"); c.setConnectTimeout(15000); c.setReadTimeout(15000);
         c.setRequestProperty("apikey",ANON); c.setRequestProperty("Authorization","Bearer "+accessToken); c.setRequestProperty("Accept","application/json");
         int status=c.getResponseCode(); String text=read(status>=200&&status<300?c.getInputStream():c.getErrorStream()); c.disconnect();
+        if(status==401) { refreshSession(); return getArray(path); }
         if(status<200||status>=300) throw new Exception(parseError(text,status)); return new JSONArray(text);
+    }
+    private void refreshSession() throws Exception {
+        if(refreshToken.isEmpty()) throw new Exception("نشست منقضی شده؛ باید دوباره با کد ورود ثبت‌نام کنی.");
+        JSONObject refreshed=request("/auth/v1/token?grant_type=refresh_token","POST",
+            new JSONObject().put("refresh_token",refreshToken).toString(),"",false);
+        accessToken=refreshed.optString("access_token");
+        refreshToken=refreshed.optString("refresh_token",refreshToken);
+        if(accessToken.isEmpty()) throw new Exception("تمدید نشست ناموفق بود.");
+        prefs.edit().putString("access",accessToken).putString("refresh",refreshToken).apply();
     }
     private String read(InputStream in) throws Exception { if(in==null)return ""; ByteArrayOutputStream b=new ByteArrayOutputStream(); byte[] buf=new byte[4096]; int n; while((n=in.read(buf))>0)b.write(buf,0,n); return b.toString("UTF-8"); }
     private String parseError(String s,int code) { try { JSONObject j=new JSONObject(s); return j.optString("message",j.optString("error_description",j.optString("error","HTTP "+code))); } catch(Exception e){return "خطای ارتباط با سرور ("+code+")";} }
