@@ -51,8 +51,9 @@ jobs:
       - name: Validate submodules
         run: |
           git submodule status --recursive
-          if git submodule status --recursive | grep -q '^[-+]'; then
-            echo "One or more native submodules are missing or at an unexpected revision."
+          # test262 is an optional test-suite submodule intentionally skipped upstream.
+          if git submodule status --recursive | grep -v '/tests/test262$' | grep -q '^[-+]'; then
+            echo "One or more required native submodules are missing or at an unexpected revision."
             exit 1
           fi
 
