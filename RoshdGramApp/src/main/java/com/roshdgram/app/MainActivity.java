@@ -84,7 +84,8 @@ public class MainActivity extends Activity {
                 JSONObject body = new JSONObject().put("code",code).put("telegram_username",telegramUsername);
                 JSONObject profile = post("/functions/v1/redeem-access-code",body,token,true);
                 String uid=profile.optString("id");
-                if(uid.isEmpty()) throw new Exception("ساخت حساب ناموفق بود.");
+                String username=profile.optString("username");
+                if(uid.isEmpty() || username.isEmpty()) throw new Exception("ساخت حساب ناموفق بود.");
                 prefs.edit().putString("access",token).putString("refresh",refresh).putString("uid",uid).putString("username",username).apply();
                 accessToken=token; refreshToken=refresh; myId=uid; myName=username;
                 runOnUiThread(() -> showUsers());
