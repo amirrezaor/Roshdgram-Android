@@ -3,6 +3,7 @@ package org.telegram.messenger.roshdgram;
 import android.os.Handler;
 import android.os.Looper;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -18,7 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * First-party Ростhgram API transport.
+ * First-party Roshdgram API transport.
  *
  * This client talks only to the Roshdgram Cloudflare Worker, which proxies
  * Supabase Auth and PostgREST. It does not use Telegram's MTProto API.
@@ -56,6 +57,10 @@ public final class RoshdgramApi {
 
         public JSONObject jsonObject() throws JSONException {
             return new JSONObject(body);
+        }
+
+        public JSONArray jsonArray() throws JSONException {
+            return new JSONArray(body);
         }
     }
 
@@ -154,6 +159,9 @@ public final class RoshdgramApi {
                 connection.setReadTimeout(READ_TIMEOUT_MS);
                 connection.setRequestProperty("Accept", "application/json");
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                if (path.startsWith("/rest/v1/") && ("POST".equals(method) || "PATCH".equals(method))) {
+                    connection.setRequestProperty("Prefer", "return=representation");
+                }
                 if (accessToken != null && !accessToken.isEmpty()) {
                     connection.setRequestProperty("Authorization", "Bearer " + accessToken);
                 }
