@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         TextView section=label("همهٔ گفتگوها",18,TEXT,true); header.addView(section);
         TextView account=label("حساب شما  •  @"+myName,12,MUTED,false); header.addView(account);
         body.addView(header,new LinearLayout.LayoutParams(-1,dp(54)));
-        EditText search=field("جستجوی افراد و گفتگوها"); body.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+        EditText search=field("جستجوی افراد و گفتگوها"); body.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));\n        searchIcon.setOnClickListener(v -> {search.requestFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
         body.addView(space(8));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
         body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
