@@ -113,15 +113,16 @@ public class MainActivity extends Activity {
 
     private void showUsers() {
         baseScreen("رشدگرام");
+        body.setPadding(0,0,0,0);
         toolbar.removeAllViews();
         TextView brand=label("رشدگرام",21,TEXT,true); toolbar.addView(brand,new LinearLayout.LayoutParams(0,dp(46),1));
         TextView searchIcon=label("⌕",30,TEXT,false); toolbar.addView(searchIcon,new LinearLayout.LayoutParams(dp(42),dp(46)));
         TextView profile=label("●",24,Color.rgb(100,181,246),true); toolbar.addView(profile,new LinearLayout.LayoutParams(dp(36),dp(46)));
-        LinearLayout header=new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout header=new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL); header.setPadding(dp(18),dp(8),dp(18),0);
         TextView section=label("همهٔ گفتگوها",18,TEXT,true); header.addView(section);
         TextView account=label("حساب شما  •  @"+myName,12,MUTED,false); header.addView(account);
         body.addView(header,new LinearLayout.LayoutParams(-1,dp(54)));
-        EditText search=field("جستجوی افراد و گفتگوها"); body.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+        EditText search=field("جستجوی افراد و گفتگوها"); LinearLayout.LayoutParams searchLp=new LinearLayout.LayoutParams(-1,dp(46)); searchLp.setMargins(dp(14),dp(4),dp(14),0); body.addView(search,searchLp);
         searchIcon.setOnClickListener(v -> {search.requestFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
         body.addView(space(8));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
@@ -157,15 +158,18 @@ public class MainActivity extends Activity {
                     list.removeAllViews();
                     for(int i=0;i<users.length();i++) {
                         JSONObject u=users.optJSONObject(i); if(u==null || myId.equals(u.optString("id"))) continue;
-                        LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(12),dp(12),dp(12),dp(12)); row.setBackgroundColor(PANEL);
-                        TextView avatar=label("●",26,BLUE,true); row.addView(avatar,new LinearLayout.LayoutParams(dp(42),dp(42)));
-                        LinearLayout names=new LinearLayout(this); names.setOrientation(LinearLayout.VERTICAL);
-                        names.addView(label(u.optString("display_name","کاربر"),16,TEXT,true));
-                        names.addView(label("@"+u.optString("username")+"  •  پیام‌رسان رشدگرام",12,MUTED,false));
+                        LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(16),dp(10),dp(16),dp(10)); row.setBackgroundColor(BG);
+                        String display=u.optString("display_name","کاربر");
+                        TextView avatar=label(display.isEmpty()?"ک":display.substring(0,1),20,Color.WHITE,true); avatar.setGravity(Gravity.CENTER); avatar.setBackground(round(BLUE,dp(28)));
+                        row.addView(avatar,new LinearLayout.LayoutParams(dp(50),dp(50)));
+                        LinearLayout names=new LinearLayout(this); names.setOrientation(LinearLayout.VERTICAL); names.setPadding(dp(12),0,0,0);
+                        names.addView(label(display,16,TEXT,true));
+                        names.addView(label("برای شروع گفتگو پیام بفرستید",13,MUTED,false));
                         row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-                        row.setTag((u.optString("display_name","")+" "+u.optString("username","")).toLowerCase());
-                        list.addView(row,new LinearLayout.LayoutParams(-1,dp(68)));
-                        View gap=space(6); list.addView(gap);
+                        TextView time=label("رشدگرام",10,MUTED,false); row.addView(time);
+                        row.setTag((display+" "+u.optString("username","")).toLowerCase());
+                        list.addView(row,new LinearLayout.LayoutParams(-1,dp(72)));
+                        View gap= new View(this); gap.setBackgroundColor(DIVIDER); LinearLayout.LayoutParams dividerLp=new LinearLayout.LayoutParams(-1,dp(1)); dividerLp.setMargins(dp(78),0,0,0); list.addView(gap,dividerLp);
                         row.setOnClickListener(v -> openChat(u));
                     }
                     if(list.getChildCount()==0) list.addView(label("هنوز کاربر دیگری ثبت‌نام نکرده است.",14,MUTED,false));
