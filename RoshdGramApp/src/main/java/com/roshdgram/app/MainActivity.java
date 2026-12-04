@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private LinearLayout root, body, toolbar;
     private String accessToken="", refreshToken="", myId="", myName="";
     private JSONObject selectedUser;
-    private EditText codeInput, usernameInput, nameInput, messageInput;
+    private EditText codeInput, telegramInput, messageInput;
     private Runnable poller;
 
     @Override public void onCreate(Bundle b) {
@@ -52,36 +52,36 @@ public class MainActivity extends Activity {
     }
 
     private void showLogin() {
-        baseScreen("RoshdGram");
-        TextView intro = label("ورود با کد اختصاصی",22,TEXT,true); intro.setGravity(Gravity.CENTER);
-        body.addView(intro,new LinearLayout.LayoutParams(-1,dp(72)));
-        TextView hint = label("بدون شماره تلفن و بدون ایمیل",14,MUTED,false); hint.setGravity(Gravity.CENTER);
-        body.addView(hint);
-        codeInput = field("کد ورود");
-        usernameInput = field("نام کاربری (انگلیسی)");
-        nameInput = field("نام نمایشی");
-        body.addView(codeInput); body.addView(space(12)); body.addView(usernameInput); body.addView(space(12)); body.addView(nameInput); body.addView(space(20));
-        Button enter = button("ورود / ساخت حساب");
-        body.addView(enter,new LinearLayout.LayoutParams(-1,dp(50)));
+        baseScreen("رشدگرام");
+        TextView intro = label("ورود به رشدگرام",22,TEXT,true);
+        intro.setGravity(Gravity.CENTER);
+        body.addView(intro,new LinearLayout.LayoutParams(-1,dp(78)));
+        codeInput = field("کد ورود اختصاصی");
+        telegramInput = field("آیدی تلگرام (@username)");
+        body.addView(codeInput);
+        body.addView(space(14));
+        body.addView(telegramInput);
+        body.addView(space(22));
+        Button enter = button("ورود");
+        body.addView(enter,new LinearLayout.LayoutParams(-1,dp(52)));
         enter.setOnClickListener(v -> redeem());
-        TextView note=label("کد هر کاربر فقط یک‌بار برای ثبت‌نام استفاده می‌شود. پس از ورود، نشست روی همین دستگاه ذخیره می‌شود.",12,MUTED,false);
-        note.setGravity(Gravity.CENTER); body.addView(space(16)); body.addView(note);
     }
 
     private void redeem() {
         final String code=codeInput.getText().toString().trim();
-        final String username=usernameInput.getText().toString().trim().toLowerCase();
-        final String display=nameInput.getText().toString().trim();
-        if (!(code.length()==60 || code.length()==70) || username.length()<3 || display.isEmpty()) { toast("کد، نام کاربری و نام نمایشی را کامل وارد کن."); return; }
-        if (code.length()==70 && !username.equals("amirreza")) { toast("نام کاربری کد مالک باید amirreza باشد."); return; }
-        if (code.length()==60 && username.equals("amirreza")) { toast("این نام کاربری رزرو مالک است."); return; }
+        String rawTelegram=telegramInput.getText().toString().trim();
+        final String telegramUsername=rawTelegram.startsWith("@")?rawTelegram.substring(1).toLowerCase():rawTelegram.toLowerCase();
+        if (!(code.length()==60 || code.length()==70) || !telegramUsername.matches("[a-z0-9_]{5,32}")) {
+            toast("کد ورود و آیدی معتبر تلگرام را وارد کن.");
+            return;
+        }
         setBusy(true);
         io.execute(() -> {
             try {
                 JSONObject auth = post("/auth/v1/signup", new JSONObject().put("data",new JSONObject()), "", false);
                 String token=auth.optString("access_token"), refresh=auth.optString("refresh_token");
                 if(token.isEmpty()) throw new Exception("ورود ناشناس از تنظیمات احراز هویت فعال نیست.");
-                JSONObject body = new JSONObject().put("code",code).put("username",username).put("display_name",display);
+                JSONObject body = new JSONObject().put("code",code).put("telegram_username",telegramUsername);
                 JSONObject profile = post("/functions/v1/redeem-access-code",body,token,true);
                 String uid=profile.optString("id");
                 if(uid.isEmpty()) throw new Exception("ساخت حساب ناموفق بود.");
@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
     }
 
     private void showUsers() {
-        baseScreen("RoshdGram");
+        baseScreen("رشدگرام");
         TextView subtitle=label("گفت‌وگوها",14,MUTED,false); body.addView(subtitle);
         TextView status=label("حساب: @"+myName,13,MUTED,false); body.addView(status);
         Button refresh=button("به‌روزرسانی فهرست"); body.addView(refresh); refresh.setOnClickListener(v -> loadUsers());
@@ -218,7 +218,7 @@ public class MainActivity extends Activity {
     private String read(InputStream in) throws Exception { if(in==null)return ""; ByteArrayOutputStream b=new ByteArrayOutputStream(); byte[] buf=new byte[4096]; int n; while((n=in.read(buf))>0)b.write(buf,0,n); return b.toString("UTF-8"); }
     private String parseError(String s,int code) { try { JSONObject j=new JSONObject(s); return j.optString("message",j.optString("error_description",j.optString("error","HTTP "+code))); } catch(Exception e){return "خطای ارتباط با سرور ("+code+")";} }
     private String message(Exception e){return e.getMessage()==null?"خطای نامشخص":e.getMessage();}
-    private void setBusy(boolean b){ if(codeInput!=null)codeInput.setEnabled(!b); }
+    private void setBusy(boolean b){ if(codeInput!=null)codeInput.setEnabled(!b); if(telegramInput!=null)telegramInput.setEnabled(!b); }
     private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setPadding(dp(14),0,dp(14),0);e.setBackgroundColor(PANEL);return e;}
     private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(TEXT);b.setAllCaps(false);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));return b;}
