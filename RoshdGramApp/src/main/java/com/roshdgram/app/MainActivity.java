@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
             public void afterTextChanged(android.text.Editable e){}
         });
         profile.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setTitle("حساب کاربری")
-            .setMessage("نام کاربری: @"+myName+"\\nشناسه مالک: @AMIRREZA777OR")
+            .setMessage("نام کاربری: @"+myName+"\nشناسه مالک: @AMIRREZA777OR")
             .setPositiveButton("خروج از حساب",(d,w)->{prefs.edit().clear().apply();accessToken="";refreshToken="";myId="";myName="";myRole="user";showLogin();})
             .setNegativeButton("بستن",null).show());
     }
@@ -161,7 +161,8 @@ public class MainActivity extends Activity {
                         LinearLayout names=new LinearLayout(this); names.setOrientation(LinearLayout.VERTICAL);
                         names.addView(label(u.optString("display_name","کاربر"),16,TEXT,true));
                         names.addView(label("@"+u.optString("username")+"  •  پیام‌رسان رشدگرام",12,MUTED,false));
-                        row.addView(names,new LinearLayout.LayoutParams(0,-2,1));\n                        row.setTag((u.optString("display_name","")+" "+u.optString("username","")).toLowerCase());
+                        row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
+                        row.setTag((u.optString("display_name","")+" "+u.optString("username","")).toLowerCase());
                         list.addView(row,new LinearLayout.LayoutParams(-1,dp(68)));
                         View gap=space(6); list.addView(gap);
                         row.setOnClickListener(v -> openChat(u));
@@ -436,7 +437,8 @@ public class MainActivity extends Activity {
     private String parseError(String s,int code) { try { JSONObject j=new JSONObject(s); return j.optString("message",j.optString("error_description",j.optString("error","HTTP "+code))); } catch(Exception e){return "خطای ارتباط با سرور ("+code+")";} }
     private String message(Exception e){return e.getMessage()==null?"خطای نامشخص":e.getMessage();}
     private void setBusy(boolean b){ if(codeInput!=null)codeInput.setEnabled(!b); }
-    private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}\n    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setPadding(dp(14),0,dp(14),0);e.setBackgroundColor(PANEL);return e;}
+    private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
+    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setPadding(dp(14),0,dp(14),0);e.setBackgroundColor(PANEL);return e;}
     private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(TEXT);b.setAllCaps(false);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));return b;}
     private View space(int h){View v=new View(this);v.setLayoutParams(new LinearLayout.LayoutParams(1,dp(h)));return v;}
