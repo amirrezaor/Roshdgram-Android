@@ -118,6 +118,16 @@ Deno.serve(async (req: Request) => {
         title, description, is_private: isPrivate, created_by: actor.id,
       }).select("id,title,description,is_private,created_at").single();
       if (error) throw error;
+      const membershipTable = action === "create_group" ? "group_members" : "channel_members";
+      const membership = await admin.from(membershipTable).insert({
+        [action === "create_group" ? "group_id" : "channel_id"]: data.id,
+        user_id: actor.id,
+        member_role: "admin",
+      });
+      if (membership.error) {
+        await admin.from(table).delete().eq("id", data.id);
+        throw membership.error;
+      }
       await admin.from("admin_audit_logs").insert({
         actor_id: actor.id, action, metadata: { id: data.id, title },
       });
