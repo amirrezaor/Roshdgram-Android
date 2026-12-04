@@ -19,7 +19,7 @@ import android.content.SharedPreferences;
 public class MainActivity extends Activity {
     private static final String BASE = "https://oebghdluwthxfbrjfqgh.supabase.co";
     private static final String ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9lYmdoZGx1d3RoeGZicmpmcWdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNjk5MDAsImV4cCI6MjExMDk0NTkwMH0.0fzehwm7nlkYaNcbXpnHWW86ZFfAn9FCBznzIHcR9b0";
-    private static final int BG = Color.rgb(23,33,43), PANEL = Color.rgb(36,47,61), TEXT = Color.WHITE, MUTED = Color.rgb(160,174,190), BLUE = Color.rgb(42,123,185);
+    private static final int BG = Color.rgb(23,33,43), PANEL = Color.rgb(31,43,56), TEXT = Color.rgb(245,247,250), MUTED = Color.rgb(143,163,180), BLUE = Color.rgb(82,136,193), DIVIDER = Color.rgb(42,57,72);
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler();
     private SharedPreferences prefs;
@@ -53,26 +53,43 @@ public class MainActivity extends Activity {
 
     private void showLogin() {
         baseScreen("رشدگرام");
-        TextView intro = label("ورود به رشدگرام",22,TEXT,true);
-        intro.setGravity(Gravity.CENTER);
-        body.addView(intro,new LinearLayout.LayoutParams(-1,dp(78)));
-        codeInput = field("کد ورود اختصاصی");
-        telegramInput = field("آیدی تلگرام (@username)");
-        body.addView(codeInput);
-        body.addView(space(14));
-        body.addView(telegramInput);
-        body.addView(space(22));
-        Button enter = button("ورود");
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        View topSpace=space(34); body.addView(topSpace);
+        TextView mark=label("ر",42,Color.WHITE,true);
+        mark.setGravity(Gravity.CENTER);
+        mark.setBackground(round(BLUE,dp(26)));
+        LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(dp(88),dp(88)); mp.gravity=Gravity.CENTER;
+        body.addView(mark,mp);
+        TextView title=label("رشدگرام",28,TEXT,true); title.setGravity(Gravity.CENTER);
+        body.addView(title,new LinearLayout.LayoutParams(-1,dp(54)));
+        TextView caption=label("پیام‌رسانی ساده، سریع و امن",14,MUTED,false); caption.setGravity(Gravity.CENTER);
+        body.addView(caption,new LinearLayout.LayoutParams(-1,dp(34)));
+        body.addView(space(38));
+        TextView codeTitle=label("کد ورود",14,TEXT,true); body.addView(codeTitle);
+        body.addView(space(8));
+        codeInput=field("کد اختصاصی خود را وارد کنید");
+        codeInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        body.addView(codeInput,new LinearLayout.LayoutParams(-1,dp(54)));
+        body.addView(space(16));
+        Button enter=button("ورود به رشدگرام");
         body.addView(enter,new LinearLayout.LayoutParams(-1,dp(52)));
         enter.setOnClickListener(v -> redeem());
+        body.addView(space(24));
+        TextView help=label("برای دریافت کد ورود، با مالک رشدگرام در تلگرام تماس بگیر:",13,MUTED,false);
+        help.setGravity(Gravity.CENTER);
+        body.addView(help,new LinearLayout.LayoutParams(-1,-2));
+        TextView owner=label("@AMIRREZA777OR",15,Color.rgb(100,181,246),true);
+        owner.setGravity(Gravity.CENTER);
+        body.addView(owner,new LinearLayout.LayoutParams(-1,dp(42)));
+        TextView foot=label("با ورود، حساب کاربری شما روی این دستگاه ذخیره می‌شود.",11,MUTED,false);
+        foot.setGravity(Gravity.CENTER);
+        body.addView(foot,new LinearLayout.LayoutParams(-1,dp(42)));
     }
 
     private void redeem() {
         final String code=codeInput.getText().toString().trim();
-        String rawTelegram=telegramInput.getText().toString().trim();
-        final String telegramUsername=rawTelegram.startsWith("@")?rawTelegram.substring(1).toLowerCase():rawTelegram.toLowerCase();
-        if (!(code.length()==60 || code.length()==70) || !telegramUsername.matches("[a-z0-9_]{5,32}")) {
-            toast("کد ورود و آیدی معتبر تلگرام را وارد کن.");
+        if (!(code.length()==60 || code.length()==70)) {
+            toast("کد ورود معتبر نیست.");
             return;
         }
         setBusy(true);
@@ -81,7 +98,7 @@ public class MainActivity extends Activity {
                 JSONObject auth = post("/auth/v1/signup", new JSONObject().put("data",new JSONObject()), "", false);
                 String token=auth.optString("access_token"), refresh=auth.optString("refresh_token");
                 if(token.isEmpty()) throw new Exception("ورود ناشناس از تنظیمات احراز هویت فعال نیست.");
-                JSONObject body = new JSONObject().put("code",code).put("telegram_username",telegramUsername);
+                JSONObject body = new JSONObject().put("code",code);
                 JSONObject profile = post("/functions/v1/redeem-access-code",body,token,true);
                 String uid=profile.optString("id");
                 String username=profile.optString("username");
@@ -96,19 +113,37 @@ public class MainActivity extends Activity {
 
     private void showUsers() {
         baseScreen("رشدگرام");
-        if ("owner".equals(myRole)) {
-            Button admin=button("پنل مدیریت مالک");
-            body.addView(admin,new LinearLayout.LayoutParams(-1,dp(48)));
-            admin.setOnClickListener(v -> showOwnerPanel());
-            body.addView(space(12));
-        }
-        TextView subtitle=label("گفت‌وگوها",14,MUTED,false); body.addView(subtitle);
-        TextView status=label("حساب: @"+myName,13,MUTED,false); body.addView(status);
-        Button refresh=button("به‌روزرسانی فهرست"); body.addView(refresh); refresh.setOnClickListener(v -> loadUsers());
+        toolbar.removeAllViews();
+        TextView brand=label("رشدگرام",21,TEXT,true); toolbar.addView(brand,new LinearLayout.LayoutParams(0,dp(46),1));
+        TextView searchIcon=label("⌕",30,TEXT,false); toolbar.addView(searchIcon,new LinearLayout.LayoutParams(dp(42),dp(46)));
+        TextView profile=label("●",24,Color.rgb(100,181,246),true); toolbar.addView(profile,new LinearLayout.LayoutParams(dp(36),dp(46)));
+        LinearLayout header=new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL);
+        TextView section=label("همهٔ گفتگوها",18,TEXT,true); header.addView(section);
+        TextView account=label("حساب شما  •  @"+myName,12,MUTED,false); header.addView(account);
+        body.addView(header,new LinearLayout.LayoutParams(-1,dp(54)));
+        EditText search=field("جستجوی افراد و گفتگوها"); body.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));
+        body.addView(space(8));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
         body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         loadUsersInto(list);
-        Button logout=button("خروج از این دستگاه"); body.addView(logout); logout.setOnClickListener(v -> { prefs.edit().clear().apply(); accessToken=""; refreshToken=""; myId=""; myName=""; myRole="user"; showLogin(); });
+        LinearLayout nav=new LinearLayout(this); nav.setGravity(Gravity.CENTER); nav.setBackgroundColor(PANEL);
+        String[] tabs={"گفتگوها","مخاطبین","تنظیمات"};
+        for(String tab:tabs){TextView t=label(tab,12,tab.equals("گفتگوها")?Color.rgb(100,181,246):MUTED,true);t.setGravity(Gravity.CENTER);nav.addView(t,new LinearLayout.LayoutParams(0,dp(54),1));}
+        body.addView(nav,new LinearLayout.LayoutParams(-1,dp(54)));
+        if ("owner".equals(myRole)) {
+            Button admin=button("پنل مدیریت مالک"); body.addView(admin); admin.setOnClickListener(v -> showOwnerPanel());
+        }
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence a,int st,int c,int af){}
+            public void onTextChanged(CharSequence q,int st,int before,int count){
+                for(int i=0;i<list.getChildCount();i++){View v=list.getChildAt(i); Object tag=v.getTag(); if(tag instanceof String) v.setVisibility(((String)tag).toLowerCase().contains(q.toString().toLowerCase())?View.VISIBLE:View.GONE);}
+            }
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        profile.setOnClickListener(v -> new android.app.AlertDialog.Builder(this).setTitle("حساب کاربری")
+            .setMessage("نام کاربری: @"+myName+"\\nشناسه مالک: @AMIRREZA777OR")
+            .setPositiveButton("خروج از حساب",(d,w)->{prefs.edit().clear().apply();accessToken="";refreshToken="";myId="";myName="";myRole="user";showLogin();})
+            .setNegativeButton("بستن",null).show());
     }
 
     private void loadUsers() { showUsers(); }
@@ -125,8 +160,8 @@ public class MainActivity extends Activity {
                         TextView avatar=label("●",26,BLUE,true); row.addView(avatar,new LinearLayout.LayoutParams(dp(42),dp(42)));
                         LinearLayout names=new LinearLayout(this); names.setOrientation(LinearLayout.VERTICAL);
                         names.addView(label(u.optString("display_name","کاربر"),16,TEXT,true));
-                        names.addView(label("@"+u.optString("username"),12,MUTED,false));
-                        row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
+                        names.addView(label("@"+u.optString("username")+"  •  پیام‌رسان رشدگرام",12,MUTED,false));
+                        row.addView(names,new LinearLayout.LayoutParams(0,-2,1));\n                        row.setTag((u.optString("display_name","")+" "+u.optString("username","")).toLowerCase());
                         list.addView(row,new LinearLayout.LayoutParams(-1,dp(68)));
                         View gap=space(6); list.addView(gap);
                         row.setOnClickListener(v -> openChat(u));
@@ -400,8 +435,8 @@ public class MainActivity extends Activity {
     private String read(InputStream in) throws Exception { if(in==null)return ""; ByteArrayOutputStream b=new ByteArrayOutputStream(); byte[] buf=new byte[4096]; int n; while((n=in.read(buf))>0)b.write(buf,0,n); return b.toString("UTF-8"); }
     private String parseError(String s,int code) { try { JSONObject j=new JSONObject(s); return j.optString("message",j.optString("error_description",j.optString("error","HTTP "+code))); } catch(Exception e){return "خطای ارتباط با سرور ("+code+")";} }
     private String message(Exception e){return e.getMessage()==null?"خطای نامشخص":e.getMessage();}
-    private void setBusy(boolean b){ if(codeInput!=null)codeInput.setEnabled(!b); if(telegramInput!=null)telegramInput.setEnabled(!b); }
-    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setPadding(dp(14),0,dp(14),0);e.setBackgroundColor(PANEL);return e;}
+    private void setBusy(boolean b){ if(codeInput!=null)codeInput.setEnabled(!b); }
+    private android.graphics.drawable.GradientDrawable round(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}\n    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setPadding(dp(14),0,dp(14),0);e.setBackgroundColor(PANEL);return e;}
     private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(TEXT);b.setAllCaps(false);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(BLUE));return b;}
     private View space(int h){View v=new View(this);v.setLayoutParams(new LinearLayout.LayoutParams(1,dp(h)));return v;}
