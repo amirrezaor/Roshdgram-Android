@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler();
     private SharedPreferences prefs;
     private LinearLayout root, body, toolbar;
-    private String accessToken="", refreshToken="", myId="", myName="";
+    private String accessToken="", refreshToken="", myId="", myName="", myRole="user";
     private JSONObject selectedUser;
     private EditText codeInput, telegramInput, messageInput;
     private Runnable poller;
@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         prefs = getSharedPreferences("roshdgram_session", MODE_PRIVATE);
         accessToken = prefs.getString("access",""); refreshToken = prefs.getString("refresh","");
-        myId = prefs.getString("uid",""); myName = prefs.getString("username","");
+        myId = prefs.getString("uid",""); myName = prefs.getString("username",""); myRole = prefs.getString("role","user");
         if (!accessToken.isEmpty() && !myId.isEmpty()) showUsers(); else showLogin();
     }
 
@@ -86,8 +86,9 @@ public class MainActivity extends Activity {
                 String uid=profile.optString("id");
                 String username=profile.optString("username");
                 if(uid.isEmpty() || username.isEmpty()) throw new Exception("ساخت حساب ناموفق بود.");
-                prefs.edit().putString("access",token).putString("refresh",refresh).putString("uid",uid).putString("username",username).apply();
-                accessToken=token; refreshToken=refresh; myId=uid; myName=username;
+                String role=profile.optString("role","user");
+                prefs.edit().putString("access",token).putString("refresh",refresh).putString("uid",uid).putString("username",username).putString("role",role).apply();
+                accessToken=token; refreshToken=refresh; myId=uid; myName=username; myRole=role;
                 runOnUiThread(() -> showUsers());
             } catch(Exception e) { runOnUiThread(() -> { setBusy(false); toast(message(e)); }); }
         });
@@ -95,13 +96,19 @@ public class MainActivity extends Activity {
 
     private void showUsers() {
         baseScreen("رشدگرام");
+        if ("owner".equals(myRole)) {
+            Button admin=button("پنل مدیریت مالک");
+            body.addView(admin,new LinearLayout.LayoutParams(-1,dp(48)));
+            admin.setOnClickListener(v -> showOwnerPanel());
+            body.addView(space(12));
+        }
         TextView subtitle=label("گفت‌وگوها",14,MUTED,false); body.addView(subtitle);
         TextView status=label("حساب: @"+myName,13,MUTED,false); body.addView(status);
         Button refresh=button("به‌روزرسانی فهرست"); body.addView(refresh); refresh.setOnClickListener(v -> loadUsers());
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
         body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         loadUsersInto(list);
-        Button logout=button("خروج از این دستگاه"); body.addView(logout); logout.setOnClickListener(v -> { prefs.edit().clear().apply(); accessToken=""; refreshToken=""; myId=""; myName=""; showLogin(); });
+        Button logout=button("خروج از این دستگاه"); body.addView(logout); logout.setOnClickListener(v -> { prefs.edit().clear().apply(); accessToken=""; refreshToken=""; myId=""; myName=""; myRole="user"; showLogin(); });
     }
 
     private void loadUsers() { showUsers(); }
@@ -127,6 +134,180 @@ public class MainActivity extends Activity {
                     if(list.getChildCount()==0) list.addView(label("هنوز کاربر دیگری ثبت‌نام نکرده است.",14,MUTED,false));
                 });
             } catch(Exception e) { runOnUiThread(() -> toast(message(e))); }
+        });
+    }
+
+
+    private JSONObject ownerCall(JSONObject payload) throws Exception {
+        return post("/functions/v1/owner-admin", payload, accessToken, true);
+    }
+
+    private void showOwnerPanel() {
+        baseScreen("مدیریت مالک");
+        TextView note=label("مدیریت کاربران، گزارش‌ها، گروه‌ها و کانال‌ها",14,MUTED,false);
+        body.addView(note);
+        Button users=button("مدیریت کاربران");
+        Button reports=button("بررسی گزارش‌ها");
+        Button groups=button("گروه‌ها و کانال‌ها");
+        Button audit=button("گزارش فعالیت مدیر");
+        body.addView(space(12)); body.addView(users); body.addView(space(8));
+        body.addView(reports); body.addView(space(8)); body.addView(groups); body.addView(space(8)); body.addView(audit);
+        Button back=button("بازگشت به گفتگوها"); body.addView(space(18)); body.addView(back);
+        users.setOnClickListener(v -> loadAdminUsers());
+        reports.setOnClickListener(v -> loadAdminReports());
+        groups.setOnClickListener(v -> loadAdminGroupsChannels());
+        audit.setOnClickListener(v -> loadAdminAudit());
+        back.setOnClickListener(v -> showUsers());
+    }
+
+    private void loadAdminUsers() {
+        baseScreen("مدیریت کاربران");
+        TextView info=label("برای تغییر وضعیت هر کاربر روی ردیف او بزن.",13,MUTED,false); body.addView(info);
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
+        body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        Button back=button("بازگشت به پنل مالک"); body.addView(back); back.setOnClickListener(v -> showOwnerPanel());
+        io.execute(() -> {
+            try {
+                JSONArray rows=ownerCall(new JSONObject().put("action","list_users")).optJSONArray("users");
+                runOnUiThread(() -> {
+                    list.removeAllViews();
+                    if(rows==null || rows.length()==0){list.addView(label("کاربری ثبت نشده است.",14,MUTED,false));return;}
+                    for(int i=0;i<rows.length();i++){
+                        JSONObject u=rows.optJSONObject(i); if(u==null) continue;
+                        String flags=(u.optBoolean("is_verified")?"✓ تأییدشده  ":"")+
+                            (u.optBoolean("is_premium")?"Premium  ":"")+
+                            (u.optBoolean("is_banned")?"مسدود":"فعال");
+                        LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.VERTICAL);
+                        row.setPadding(dp(12),dp(10),dp(12),dp(10)); row.setBackgroundColor(PANEL);
+                        row.addView(label(u.optString("display_name",u.optString("username")),16,TEXT,true));
+                        row.addView(label("@"+u.optString("username")+"  •  "+u.optString("telegram_username"),12,MUTED,false));
+                        row.addView(label("نقش: "+u.optString("role")+"  |  "+flags,12,MUTED,false));
+                        list.addView(row,new LinearLayout.LayoutParams(-1,-2)); list.addView(space(6));
+                        row.setOnClickListener(v -> showUserActions(u));
+                    }
+                });
+            } catch(Exception e){runOnUiThread(() -> toast(message(e)));}
+        });
+    }
+
+    private void showUserActions(JSONObject u) {
+        String id=u.optString("id");
+        String[] actions={
+            u.optBoolean("is_verified")?"برداشتن تیک تأیید":"دادن تیک تأیید",
+            u.optBoolean("is_premium")?"لغو Premium":"فعال‌کردن Premium",
+            u.optBoolean("is_banned")?"رفع مسدودی":"مسدودکردن کاربر",
+            "تغییر نقش: "+("admin".equals(u.optString("role"))?"کاربر عادی":"مدیر")
+        };
+        new android.app.AlertDialog.Builder(this).setTitle("@"+u.optString("username"))
+            .setItems(actions,(dialog,which)->{
+                try {
+                    JSONObject patch=new JSONObject().put("action","update_user").put("target_id",id);
+                    if(which==0) patch.put("is_verified",!u.optBoolean("is_verified"));
+                    if(which==1) patch.put("is_premium",!u.optBoolean("is_premium"));
+                    if(which==2) patch.put("is_banned",!u.optBoolean("is_banned"));
+                    if(which==3) patch.put("role","admin".equals(u.optString("role"))?"user":"admin");
+                    io.execute(()->{
+                        try { ownerCall(patch); runOnUiThread(()->{toast("تغییرات ذخیره شد.");loadAdminUsers();}); }
+                        catch(Exception e){runOnUiThread(()->toast(message(e)));}
+                    });
+                } catch(Exception e){toast(message(e));}
+            }).setNegativeButton("انصراف",null).show();
+    }
+
+    private void loadAdminReports() {
+        baseScreen("گزارش‌های کاربران");
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
+        body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        Button back=button("بازگشت به پنل مالک"); body.addView(back); back.setOnClickListener(v -> showOwnerPanel());
+        io.execute(()->{
+            try {
+                JSONArray rows=ownerCall(new JSONObject().put("action","list_reports")).optJSONArray("reports");
+                runOnUiThread(()->{
+                    list.removeAllViews();
+                    if(rows==null || rows.length()==0){list.addView(label("گزارشی ثبت نشده است.",14,MUTED,false));return;}
+                    for(int i=0;i<rows.length();i++){
+                        JSONObject r=rows.optJSONObject(i); if(r==null)continue;
+                        JSONObject m=r.optJSONObject("message");
+                        String preview=m==null?"بدون پیام پیوست":m.optString("content","").replace("\n"," ");
+                        TextView item=label("وضعیت: "+r.optString("status")+"\nعلت: "+r.optString("reason")+"\n"+preview,13,TEXT,false);
+                        item.setPadding(dp(12),dp(12),dp(12),dp(12)); item.setBackgroundColor(PANEL);
+                        list.addView(item,new LinearLayout.LayoutParams(-1,-2)); list.addView(space(6));
+                        item.setOnClickListener(v->showReportActions(r));
+                    }
+                });
+            }catch(Exception e){runOnUiThread(()->toast(message(e)));}
+        });
+    }
+
+    private void showReportActions(JSONObject r) {
+        String[] statuses={"باز","در حال بررسی","رسیدگی‌شده","ردشده"};
+        String[] values={"open","reviewing","resolved","dismissed"};
+        new android.app.AlertDialog.Builder(this).setTitle("تغییر وضعیت گزارش")
+            .setItems(statuses,(d,which)->io.execute(()->{
+                try { ownerCall(new JSONObject().put("action","set_report_status").put("report_id",r.optString("id")).put("status",values[which]));
+                    runOnUiThread(()->{toast("وضعیت گزارش ذخیره شد.");loadAdminReports();});
+                }catch(Exception e){runOnUiThread(()->toast(message(e)));}
+            })).setNegativeButton("انصراف",null).show();
+    }
+
+    private void loadAdminGroupsChannels() {
+        baseScreen("گروه‌ها و کانال‌ها");
+        TextView info=label("ایجاد گروه یا کانال جدید",14,MUTED,false); body.addView(info);
+        Button newGroup=button("ساخت گروه");
+        Button newChannel=button("ساخت کانال");
+        body.addView(space(10)); body.addView(newGroup); body.addView(space(8)); body.addView(newChannel);
+        TextView summary=label("در حال دریافت اطلاعات...",13,MUTED,false); body.addView(space(14)); body.addView(summary);
+        Button back=button("بازگشت به پنل مالک"); body.addView(space(16)); body.addView(back);
+        newGroup.setOnClickListener(v -> promptCreateSpace(false));
+        newChannel.setOnClickListener(v -> promptCreateSpace(true));
+        back.setOnClickListener(v -> showOwnerPanel());
+        io.execute(()->{
+            try {
+                JSONObject data=ownerCall(new JSONObject().put("action","list_groups_channels"));
+                int gc=data.optJSONArray("groups")==null?0:data.optJSONArray("groups").length();
+                int cc=data.optJSONArray("channels")==null?0:data.optJSONArray("channels").length();
+                runOnUiThread(()->summary.setText("تعداد گروه‌ها: "+gc+"\nتعداد کانال‌ها: "+cc));
+            }catch(Exception e){runOnUiThread(()->summary.setText(message(e)));}
+        });
+    }
+
+    private void promptCreateSpace(boolean channel) {
+        EditText titleInput=field("نام "+(channel?"کانال":"گروه"));
+        EditText descriptionInput=field("توضیحات (اختیاری)");
+        LinearLayout box=new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20),dp(8),dp(20),dp(4)); box.addView(titleInput); box.addView(space(8)); box.addView(descriptionInput);
+        new android.app.AlertDialog.Builder(this).setTitle(channel?"ساخت کانال":"ساخت گروه").setView(box)
+            .setPositiveButton("ساخت",(d,w)->io.execute(()->{
+                try {
+                    ownerCall(new JSONObject().put("action",channel?"create_channel":"create_group")
+                        .put("title",titleInput.getText().toString().trim())
+                        .put("description",descriptionInput.getText().toString().trim()).put("is_private",true));
+                    runOnUiThread(()->{toast("ایجاد شد.");loadAdminGroupsChannels();});
+                }catch(Exception e){runOnUiThread(()->toast(message(e)));}
+            })).setNegativeButton("انصراف",null).show();
+    }
+
+    private void loadAdminAudit() {
+        baseScreen("گزارش فعالیت مدیر");
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
+        body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        Button back=button("بازگشت به پنل مالک"); body.addView(back); back.setOnClickListener(v -> showOwnerPanel());
+        io.execute(()->{
+            try {
+                JSONArray rows=ownerCall(new JSONObject().put("action","list_audit_logs")).optJSONArray("logs");
+                runOnUiThread(()->{
+                    list.removeAllViews();
+                    if(rows==null || rows.length()==0){list.addView(label("هنوز فعالیت مدیریتی ثبت نشده است.",14,MUTED,false));return;}
+                    for(int i=0;i<rows.length();i++){
+                        JSONObject log=rows.optJSONObject(i); if(log==null)continue;
+                        list.addView(label(log.optString("action")+"\n"+log.optString("metadata")+"\n"+log.optString("created_at"),12,TEXT,false));
+                        list.addView(space(8));
+                    }
+                });
+            }catch(Exception e){runOnUiThread(()->toast(message(e)));}
         });
     }
 
