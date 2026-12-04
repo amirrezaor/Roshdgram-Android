@@ -34,10 +34,7 @@ Deno.serve(async (req: Request) => {
 
   const body = await req.json().catch(() => ({}));
   const code = String(body.code ?? "").trim();
-  const rawTelegram = String(body.telegram_username ?? "").trim();
-  const telegramUsername = rawTelegram.replace(/^@/, "").toLowerCase();
-
-  if (![60, 70].includes(code.length) || !/^[a-z0-9_]{5,32}$/.test(telegramUsername)) {
+  if (![60, 70].includes(code.length)) {
     return Response.json({ error: "invalid_input" }, { status: 400, headers: cors });
   }
 
@@ -63,16 +60,10 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "wrong_code_type" }, { status: 403, headers: cors });
   }
 
-  if (codeRow.role === "owner" && telegramUsername !== OWNER_TELEGRAM_USERNAME) {
-    return Response.json({ error: "owner_telegram_mismatch" }, { status: 403, headers: cors });
-  }
-  if (codeRow.role !== "owner" && telegramUsername === OWNER_TELEGRAM_USERNAME) {
-    return Response.json({ error: "reserved_telegram_username" }, { status: 403, headers: cors });
-  }
-
-  const username = codeRow.role === "owner" ? "amirreza" : telegramUsername;
-  const displayName = codeRow.role === "owner" ? "Amirreza" : telegramUsername;
-  const telegramHandle = "@" + telegramUsername;
+  const generatedSuffix = authData.user.id.replace(/-/g, "").slice(0, 12);
+  const username = codeRow.role === "owner" ? "amirreza" : "user_" + generatedSuffix;
+  const displayName = codeRow.role === "owner" ? "Amirreza" : "کاربر " + generatedSuffix.slice(0, 4);
+  const telegramHandle = codeRow.role === "owner" ? "@" + OWNER_TELEGRAM_USERNAME : null;
 
   const { data: claimed, error: claimError } = await admin
     .from("access_codes")
@@ -104,7 +95,7 @@ Deno.serve(async (req: Request) => {
       .eq("id", codeRow.id)
       .eq("redeemed_by", authData.user.id);
     const status = profileError.code === "23505" ? 409 : 400;
-    const error = profileError.code === "23505" ? "telegram_username_already_registered" : "profile_creation_failed";
+    const error = profileError.code === "23505" ? "username_already_registered" : "profile_creation_failed";
     return Response.json({ error }, { status, headers: cors });
   }
 
