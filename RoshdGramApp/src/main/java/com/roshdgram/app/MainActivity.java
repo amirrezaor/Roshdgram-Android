@@ -18,7 +18,7 @@ import android.content.SharedPreferences;
 
 public class MainActivity extends Activity {
     private static final String BASE = "https://oebghdluwthxfbrjfqgh.supabase.co";
-    private static final String ANON = "sb_publishable_3AulgYtuHHhTcNfys5XM7Q_OUYekM3O";
+    private static final String ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9lYmdoZGx1d3RoeGZicmpmcWdoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNjk5MDAsImV4cCI6MjExMDk0NTkwMH0.0fzehwm7nlkYaNcbXpnHWW86ZFfAn9FCBznzIHcR9b0";
     private static final int BG = Color.rgb(23,33,43), PANEL = Color.rgb(36,47,61), TEXT = Color.WHITE, MUTED = Color.rgb(160,174,190), BLUE = Color.rgb(42,123,185);
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler();
